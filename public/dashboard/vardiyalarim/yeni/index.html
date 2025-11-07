@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Yeni Vardiya Ekle</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: "Segoe UI", Arial, sans-serif;
+      }
+
+      body {
+        margin: 0;
+        padding: 24px;
+        background: #f7f9fb;
+        color: #1f2933;
+      }
+
+      main {
+        max-width: 520px;
+        margin: 0 auto;
+        background: #ffffff;
+        border-radius: 12px;
+        padding: 32px;
+        box-shadow: 0 12px 35px rgba(15, 23, 42, 0.12);
+      }
+
+      h1 {
+        margin-top: 0;
+        font-size: 28px;
+      }
+
+      form {
+        display: grid;
+        gap: 20px;
+      }
+
+      label {
+        font-weight: 600;
+        margin-bottom: 8px;
+        display: inline-block;
+      }
+
+      input[type="datetime-local"] {
+        width: 100%;
+        padding: 12px;
+        border-radius: 8px;
+        border: 1px solid #cbd5e1;
+        font-size: 16px;
+        box-sizing: border-box;
+      }
+
+      button {
+        padding: 14px 18px;
+        font-size: 16px;
+        font-weight: 600;
+        border-radius: 10px;
+        border: none;
+        background: linear-gradient(135deg, #2563eb, #1d4ed8);
+        color: #fff;
+        cursor: pointer;
+      }
+
+      button:hover {
+        background: linear-gradient(135deg, #1d4ed8, #1e40af);
+      }
+
+      .feedback {
+        padding: 14px 16px;
+        border-radius: 10px;
+        background: #fee2e2;
+        color: #991b1b;
+        border: 1px solid #fecaca;
+        display: none;
+      }
+
+      .feedback[data-state="visible"] {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Yeni Vardiya Ekle</h1>
+      <p>Başlangıç ve bitiş saatlerini seçerek yeni vardiya oluşturun.</p>
+
+      <div
+        class="feedback"
+        role="alert"
+        data-testid="form-feedback"
+        aria-live="assertive"
+      ></div>
+
+      <form id="shift-form">
+        <div>
+          <label for="start-time-input">Başlangıç Saati</label>
+          <input
+            id="start-time-input"
+            type="datetime-local"
+            data-testid="vardiya-baslangic-saati"
+            required
+          />
+        </div>
+
+        <div>
+          <label for="end-time-input">Bitiş Saati</label>
+          <input
+            id="end-time-input"
+            type="datetime-local"
+            data-testid="vardiya-bitis-saati"
+            required
+          />
+        </div>
+
+        <button type="submit">Vardiyayı Kaydet</button>
+      </form>
+    </main>
+
+    <script>
+      document.addEventListener("DOMContentLoaded", () => {
+        const form = document.getElementById("shift-form");
+        const startInput = document.querySelector(
+          '[data-testid="vardiya-baslangic-saati"]'
+        );
+        const endInput = document.querySelector(
+          '[data-testid="vardiya-bitis-saati"]'
+        );
+        const feedback = document.querySelector('[data-testid="form-feedback"]');
+
+        function showError(message) {
+          feedback.textContent = message;
+          feedback.dataset.state = "visible";
+          feedback.focus();
+        }
+
+        function clearFeedback() {
+          feedback.textContent = "";
+          feedback.dataset.state = "";
+        }
+
+        form.addEventListener("submit", (event) => {
+          event.preventDefault();
+          clearFeedback();
+
+          const startValue = startInput.value;
+          const endValue = endInput.value;
+
+          if (!startValue || !endValue) {
+            showError("Lütfen tüm alanları doldurun.");
+            return;
+          }
+
+          const startDate = new Date(startValue);
+          const endDate = new Date(endValue);
+
+          if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
+            showError("Geçerli bir tarih ve saat seçin.");
+            return;
+          }
+
+          if (endDate <= startDate) {
+            showError("Bitiş saati başlangıç saatinden sonra olmalıdır");
+            return;
+          }
+
+          const storedShifts = JSON.parse(
+            sessionStorage.getItem("shifts") || "[]"
+          );
+
+          storedShifts.push({
+            start: startValue,
+            end: endValue,
+          });
+
+          sessionStorage.setItem("shifts", JSON.stringify(storedShifts));
+          sessionStorage.setItem(
+            "flashMessage",
+            "Vardiya başarıyla oluşturuldu"
+          );
+
+          window.location.href = "/dashboard/vardiyalarim";
+        });
+      });
+    </script>
+  </body>
+</html>
+
